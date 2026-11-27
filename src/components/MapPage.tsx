@@ -35,7 +35,7 @@ import {
   type LayerConfig,
   type LayerKey,
   type MapGrid,
-} from "./mapData";
+} from "./MapData";
 
 import type { TranslationKey } from "../i18n/translations";
 import { useI18n } from "../i18n/useI18n";
