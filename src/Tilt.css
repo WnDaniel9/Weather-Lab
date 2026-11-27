@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Weather Lab — Efeito 3D dos cartões e microinterações
+   Quem liga o efeito é o src/effects/tilt.ts: ele só coloca a classe .lab-tilt no cartão sob o
+   mouse e atualiza variáveis (--tilt-x, --tilt-y, --px, --py, --light-x, --light-y).
+   Aqui está tudo o que é visual, e só com transform e opacity (leves para a placa de vídeo).
+   Vem depois dos outros CSS, então vale sobre as regras de hover antigas dos cartões.
+   ========================================================================== */
+
+/* Intensidade da luz do cursor (registrada para poder animar suavemente). */
+@property --lab-light {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Inclinação 3D, luz que segue o cursor e elevação
+   Só com mouse (ponteiro fino com hover) e sem "reduzir movimento".
+   -------------------------------------------------------------------------- */
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .lab-tilt.lab-tilt {
+    --tilt-x: 0deg;
+    --tilt-y: 0deg;
+    --lift: 0px;
+    --press: 1;
+    --px: 0;
+    --py: 0;
+    --light-x: 50%;
+    --light-y: 50%;
+    --light-rgb: 170, 255, 207;
+    --light-strength: 1;
+
+    transform: perspective(1000px) translate3d(0, var(--lift), 0) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(var(--press));
+    transition:
+      transform 0.7s var(--ease-out),
+      --lab-light 0.4s ease,
+      border-color 0.3s ease,
+      background-color 0.3s ease,
+      box-shadow 0.45s var(--ease-out);
+  }
+
+  /* Com o cursor em cima: segue o mouse de perto, sobe um pouco e acende a luz. */
+  .lab-tilt.lab-tilt[data-lab-tilt] {
+    --lab-light: 1;
+    --lift: -4px;
+
+    transition:
+      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      --lab-light 0.4s ease,
+      border-color 0.3s ease,
+      background-color 0.3s ease,
+      box-shadow 0.45s var(--ease-out);
+    will-change: transform;
+  }
+
+  .saved-city-card.lab-tilt[data-lab-tilt] { --lift: -6px; }
+
+  /* Ao clicar, o cartão "afunda" um pouco (mantém o gesto que os cartões salvos já tinham). */
+  .lab-tilt.lab-tilt:active {
+    --press: 0.985;
+
+    transition:
+      transform 0.15s ease-out,
+      --lab-light 0.4s ease,
+      border-color 0.3s ease,
+      background-color 0.3s ease,
+      box-shadow 0.45s var(--ease-out);
+  }
+
+  .saved-city-card.lab-tilt:active { --press: 0.97; }
+
+  /* Luz radial: um brilho suave que acompanha o cursor, por cima do vidro e por baixo do texto.
+     Mantém os dois reflexos de canto que o vidro já tinha. */
+  .lab-tilt.lab-tilt::after {
+    background:
+      radial-gradient(
+        circle at var(--light-x) var(--light-y),
+        rgba(var(--light-rgb), calc(0.14 * var(--lab-light) * var(--light-strength))),
+        rgba(113, 190, 255, calc(0.05 * var(--lab-light) * var(--light-strength))) 30%,
+        transparent 62%
+      ),
+      radial-gradient(130% 100% at 0% 0%, rgba(255, 255, 255, 0.2), transparent 48%),
+      radial-gradient(90% 80% at 100% 100%, rgba(255, 255, 255, 0.09), transparent 52%);
+  }
+
+  /* Profundidade: elementos internos "flutuam" acima do vidro em alturas diferentes.
+     (O navegador desliga o 3D real em elementos com desfoque de fundo, então cada camada
+     recebe a sua própria perspectiva + um pequeno deslocamento na direção do cursor.) */
+  .lab-tilt .home-weather-icon { --depth: 38; }
+  .lab-tilt .home-temp { --depth: 30; }
+  .lab-tilt .home-city-header h1,
+  .lab-tilt .home-condition { --depth: 14; }
+  .lab-tilt .home-stat-icon { --depth: 26; }
+  .lab-tilt .home-stat-value { --depth: 16; }
+  .lab-tilt .home-day-icon { --depth: 24; }
+  .lab-tilt .home-day-max { --depth: 12; }
+  .lab-tilt .saved-city-weather { --depth: 26; }
+  .lab-tilt.saved-city-card h3 { --depth: 12; }
+  .lab-tilt .fc-value { --depth: 16; }
+  .lab-tilt .fc-compass,
+  .lab-tilt .fc-moon { --depth: 24; }
+  .lab-tilt .fc-sun-arc,
+  .lab-tilt .fc-spark-wrap { --depth: 12; }
+  .lab-tilt .air-badge { --depth: 30; }
+  .lab-tilt .pollutant-symbol { --depth: 14; }
+  .lab-tilt.pollutant-card > strong { --depth: 16; }
+
+  .lab-tilt :is(
+    .home-weather-icon, .home-temp, .home-city-header h1, .home-condition,
+    .home-stat-icon, .home-stat-value, .home-day-icon, .home-day-max,
+    .saved-city-weather, .saved-city-card h3,
+    .fc-value, .fc-compass, .fc-moon, .fc-sun-arc, .fc-spark-wrap,
+    .air-badge, .pollutant-symbol, .pollutant-card > strong
+  ) {
+    transform: perspective(900px) translate3d(calc(var(--px) * var(--depth) * 0.4px), calc(var(--py) * var(--depth) * 0.4px), calc(var(--depth) * 1px));
+    transition: transform 0.7s var(--ease-out);
+  }
+
+  .lab-tilt[data-lab-tilt] :is(
+    .home-weather-icon, .home-temp, .home-city-header h1, .home-condition,
+    .home-stat-icon, .home-stat-value, .home-day-icon, .home-day-max,
+    .saved-city-weather, .saved-city-card h3,
+    .fc-value, .fc-compass, .fc-moon, .fc-sun-arc, .fc-spark-wrap,
+    .air-badge, .pollutant-symbol, .pollutant-card > strong
+  ) {
+    transition-duration: 0.16s;
+  }
+}
+
+/* No tema claro a luz vira um branco mais forte (o verde sumiria no vidro claro). */
+[data-theme="light"] .lab-tilt.lab-tilt {
+  --light-rgb: 255, 255, 255;
+  --light-strength: 3.4;
+}
+
+/* --------------------------------------------------------------------------
+   Microinterações: respostas pequenas ao passar o mouse e ao clicar
+   -------------------------------------------------------------------------- */
+
+@media (hover: hover) and (pointer: fine) {
+  /* Ícones dos quadradinhos acendem quando o cursor está no cartão. */
+  .home-stat-icon { transition: background 0.3s ease; }
+  .home-stat:hover .home-stat-icon { background: color-mix(in srgb, var(--tone) 34%, transparent); }
+
+  /* Itens da previsão por hora. */
+  .home-hour { transition: background 0.25s ease, transform 0.3s var(--spring); }
+  .home-hour:not(.home-hour-active):hover { background: color-mix(in srgb, currentColor 7%, transparent); transform: translateY(-2px); }
+
+  /* Barra lateral: o ícone dá um pulinho. */
+  .dock-item svg { transition: transform 0.35s var(--spring); }
+  .dock-item:hover svg { transform: scale(1.14); }
+
+  /* Botão de atualizar: gira um quarto de volta. */
+  .refresh-button svg { transition: transform 0.5s var(--spring); }
+  .refresh-button:hover:not(:disabled):not(.is-loading) svg { transform: rotate(90deg); }
+
+  /* Botões das configurações e do mapa: afundam ao clicar. */
+  .set-segment, .set-chip, .set-nav-item {
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease,
+      transform 0.25s var(--spring);
+  }
+
+  .set-segment:active:not(:disabled),
+  .set-chip:active:not(:disabled),
+  .set-nav-item:active { transform: scale(0.95); }
+}

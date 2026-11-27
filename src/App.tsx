@@ -39,6 +39,7 @@ import {
   writeStorage,
 } from "./settings/storage";
 import { useUnits, type UnitFormatter } from "./settings/units";
+import { useTilt } from "./effects/useTilt";
 
 import {
   ArrowDown,
@@ -80,6 +81,9 @@ import "./HomeLayout.css";
 
 // "Ilha" de navegação do celular.
 import "./MobileIsland.css";
+
+// Efeito 3D dos cartões e microinterações.
+import "./Tilt.css";
 
 // Tema claro, vidro reduzido e movimento reduzido (vem por último para valer sobre os demais).
 import "./theme.css";
@@ -678,7 +682,11 @@ function App() {
 
   const { t, locale } = useI18n();
 
-  const units = useUnits();
+    const units = useUnits();
+
+  // Efeito 3D dos cartões: desligado quando o movimento está reduzido (pelo app ou pelo sistema).
+  useTilt(!reducedMotion);
+
 
   // Busca e sugestões
 
