@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import * as THREE from "three";
 
@@ -27,7 +21,7 @@ import {
 import {
   FORECAST_STEPS,
   LAYERS,
-  getMapGrid,
+    getMapGrid,
   legendGradient,
   legendRange,
   renderLayerPixels,
@@ -35,7 +29,7 @@ import {
   type LayerConfig,
   type LayerKey,
   type MapGrid,
-} from "./MapData";
+} from "./mapData";
 
 import type { TranslationKey } from "../i18n/translations";
 import { useI18n } from "../i18n/useI18n";
@@ -97,9 +91,14 @@ const EARTH_TEXTURE_URL =
   "https://cdn.jsdelivr.net/npm/three-globe@2.45.6/example/img/earth-blue-marble.jpg";
 
 // Tamanho da imagem das camadas (1 pixel = cerca de 0,35° de longitude).
-const OVERLAY_WIDTH = 1024;
+// Em telas de toque o globo usa menos memória e menos pixels (celulares sofrem com imagens 4K).
+const IS_TOUCH = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
 
-const OVERLAY_HEIGHT = 512;
+const OVERLAY_WIDTH = IS_TOUCH ? 512 : 1024;
+
+const SEGMENTS = IS_TOUCH ? { width: 64, height: 48 } : { width: 96, height: 64 };
+
+const OVERLAY_HEIGHT = IS_TOUCH ? 256 : 512;
 
 const LAYER_ICONS: Record<LayerKey, LucideIcon> = {
   clouds: Cloud,
@@ -125,6 +124,20 @@ function canUseWebGL(): boolean {
   } catch {
     return false;
   }
+}
+
+// Reduz a imagem da Terra de 4096 para 2048 de largura em telas de toque (usa 4x menos memória de vídeo).
+function shrinkTexture(texture: THREE.Texture): THREE.Texture {
+  const image = texture.image as HTMLImageElement | undefined;
+  if (!image || !image.width || image.width <= 2048) return texture;
+  const canvas = document.createElement("canvas");
+  canvas.width = 2048;
+  canvas.height = 1024;
+  const context = canvas.getContext("2d");
+  if (!context) return texture;
+  context.drawImage(image, 0, 0, 2048, 1024);
+  texture.dispose();
+  return new THREE.CanvasTexture(canvas);
 }
 
 // Latitude/longitude -> ponto na esfera de raio 1 (longitude 0 fica virada para +Z).
@@ -157,21 +170,14 @@ function easeInOut(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-function formatCoordinates(
-  { lat, lng }: Probe,
-  t: (key: TranslationKey) => string,
-): string {
+function formatCoordinates({ lat, lng }: Probe, t: (key: TranslationKey) => string): string {
   const northSouth = lat >= 0 ? t("dir.short.n") : t("dir.short.s");
   const eastWest = lng >= 0 ? t("dir.short.e") : t("dir.short.w");
   return `${Math.abs(lat).toFixed(1)}° ${northSouth}, ${Math.abs(lng).toFixed(1)}° ${eastWest}`;
 }
 
 // Os dados do mapa ficam em unidades métricas; aqui convertemos só para mostrar.
-function formatLayerValue(
-  key: LayerKey,
-  value: number,
-  units: UnitFormatter,
-): string {
+function formatLayerValue(key: LayerKey, value: number, units: UnitFormatter): string {
   if (key === "temperature") return units.temperatureWithUnit(value);
   if (key === "wind") return units.wind(value);
   if (key === "pressure") return units.pressure(value);
@@ -324,10 +330,7 @@ function MapPage({ city, refreshKey }: MapPageProps) {
   useEffect(() => {
     const controller = new AbortController();
 
-    getMapGrid(
-      controller.signal,
-      attempt > 0 || refreshKey !== initialRefreshKey.current,
-    )
+    getMapGrid(controller.signal, attempt > 0 || refreshKey !== initialRefreshKey.current)
       .then((grid) => setResult({ requestKey, grid }))
 
       .catch((error: unknown) => {
@@ -355,21 +358,25 @@ function MapPage({ city, refreshKey }: MapPageProps) {
 
     if (!webglOk || !stage) return;
 
+    
+
     let renderer: THREE.WebGLRenderer;
 
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = new THREE.WebGLRenderer({ antialias: !IS_TOUCH, alpha: true });
     } catch (error) {
       console.error("Não foi possível iniciar o WebGL:", error);
 
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, IS_TOUCH ? 1.5 : 2));
 
     renderer.domElement.className = "map-canvas";
 
     renderer.domElement.setAttribute("role", "img");
+
+    
 
     stage.prepend(renderer.domElement);
 
@@ -415,11 +422,13 @@ function MapPage({ city, refreshKey }: MapPageProps) {
           return;
         }
 
-        texture.colorSpace = THREE.SRGBColorSpace;
+                const earthTexture = IS_TOUCH ? shrinkTexture(texture) : texture;
 
-        texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        earthTexture.colorSpace = THREE.SRGBColorSpace;
 
-        earthMaterial.map = texture;
+        earthTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+        earthMaterial.map = earthTexture;
 
         earthMaterial.color.set(0xd5dcea);
 
@@ -431,7 +440,7 @@ function MapPage({ city, refreshKey }: MapPageProps) {
       (error) => console.error("Erro ao carregar a imagem da Terra:", error),
     );
 
-    const earthGeometry = new THREE.SphereGeometry(1, 96, 64);
+    const earthGeometry = new THREE.SphereGeometry(1, SEGMENTS.width, SEGMENTS.height);
 
     const earth = new THREE.Mesh(earthGeometry, earthMaterial);
 
@@ -470,7 +479,7 @@ function MapPage({ city, refreshKey }: MapPageProps) {
       depthWrite: false,
     });
 
-    const overlayGeometry = new THREE.SphereGeometry(1.004, 96, 64);
+    const overlayGeometry = new THREE.SphereGeometry(1.004, SEGMENTS.width, SEGMENTS.height);
 
     const overlay = new THREE.Mesh(overlayGeometry, overlayMaterial);
 
@@ -565,7 +574,7 @@ function MapPage({ city, refreshKey }: MapPageProps) {
     function flyTo(normal: THREE.Vector3, instant: boolean) {
       const toDistance = baseDistance * 0.85;
 
-      if (instant || reducedMotionRef.current) {
+            if (instant || reducedMotionRef.current) {
         camera.position.copy(normal).setLength(toDistance);
 
         controls.update();
@@ -652,10 +661,7 @@ function MapPage({ city, refreshKey }: MapPageProps) {
 
     function animate(time: number) {
       if (flight) {
-        const progress = Math.min(
-          (time - flight.startTime) / flight.duration,
-          1,
-        );
+        const progress = Math.min((time - flight.startTime) / flight.duration, 1);
 
         const eased = easeInOut(progress);
 
@@ -677,9 +683,7 @@ function MapPage({ city, refreshKey }: MapPageProps) {
       // O brilho acompanha o tamanho do planeta na tela.
       const distance = camera.position.length();
 
-      glow.scale.setScalar(
-        (2 * (1 / Math.sqrt(1 - 1 / (distance * distance)))) / 0.72,
-      );
+      glow.scale.setScalar((2 * (1 / Math.sqrt(1 - 1 / (distance * distance)))) / 0.72);
 
       // Anel que "pulsa" na cidade.
       if (cityMarker.pulse && cityMarker.group.visible) {
@@ -687,9 +691,7 @@ function MapPage({ city, refreshKey }: MapPageProps) {
 
         cityMarker.pulse.scale.setScalar(1 + cycle * 2.6);
 
-        cityMarker.pulse.material.opacity = reducedMotionRef.current
-          ? 0
-          : 0.7 * (1 - cycle);
+        cityMarker.pulse.material.opacity = reducedMotionRef.current ? 0 : 0.7 * (1 - cycle);
       }
 
       // Etiqueta com o nome da cidade, presa ao marcador (some se estiver atrás do planeta).
@@ -838,7 +840,7 @@ function MapPage({ city, refreshKey }: MapPageProps) {
 
   /* ---- Marcador do ponto tocado ---- */
 
-  useEffect(() => {
+    useEffect(() => {
     apiRef.current?.setProbe(probe);
   }, [probe]);
 
@@ -889,9 +891,7 @@ function MapPage({ city, refreshKey }: MapPageProps) {
           {grid && (
             <span>
               <Clock aria-hidden="true" />
-              {t("map.forecastFor", {
-                time: formatTime(grid.times[step], locale),
-              })}
+              {t("map.forecastFor", { time: formatTime(grid.times[step], locale) })}
             </span>
           )}
         </p>
@@ -966,9 +966,7 @@ function MapPage({ city, refreshKey }: MapPageProps) {
                         {t(item.labelKey)}
                       </span>
 
-                      <strong>
-                        {formatLayerValue(item.key, value, units)}
-                      </strong>
+                      <strong>{formatLayerValue(item.key, value, units)}</strong>
                     </li>
                   );
                 })}
@@ -989,11 +987,7 @@ function MapPage({ city, refreshKey }: MapPageProps) {
               </div>
             </div>
 
-            <div
-              className="map-steps"
-              role="group"
-              aria-label={t("map.timeStep")}
-            >
+            <div className="map-steps" role="group" aria-label={t("map.timeStep")}>
               {FORECAST_STEPS.map((item, index) => (
                 <button
                   aria-pressed={index === step}
@@ -1002,7 +996,7 @@ function MapPage({ city, refreshKey }: MapPageProps) {
                   onClick={() => setStep(index)}
                   type="button"
                 >
-                  {item.hours === 0 ? t("common.now") : `+${item.hours} h`}
+                                    {item.hours === 0 ? t("common.now") : `+${item.hours} h`}
                 </button>
               ))}
             </div>
@@ -1026,7 +1020,9 @@ function MapPage({ city, refreshKey }: MapPageProps) {
 
           {!isLoading && !grid && (
             <div className="map-error" role="alert">
-              <p>{t("map.error")}</p>
+              <p>
+                {t("map.error")}
+              </p>
 
               <button type="button" onClick={() => setAttempt((n) => n + 1)}>
                 <RefreshCw aria-hidden="true" />
@@ -1037,7 +1033,9 @@ function MapPage({ city, refreshKey }: MapPageProps) {
         </div>
       </div>
 
-      <p className="map-footnote">{t("map.footnote")}</p>
+      <p className="map-footnote">
+        {t("map.footnote")}
+      </p>
     </section>
   );
 }

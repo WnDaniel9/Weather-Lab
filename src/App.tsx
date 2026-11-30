@@ -88,6 +88,9 @@ import "./Tilt.css";
 // Tema claro, vidro reduzido e movimento reduzido (vem por último para valer sobre os demais).
 import "./theme.css";
 
+// Modo leve para celular e tablet (vem por último para valer sobre o vidro dos outros arquivos).
+import "./MobileLite.css";
+
 // O globo 3D (three.js) é a parte mais pesada do app. Ele só é baixado quando a pessoa abre a aba Mapas,
 // ou quando passa o mouse/foco no botão dela (assim a aba já abre pronta).
 const loadMapPage = () => import("./components/MapPage");

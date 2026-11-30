@@ -1,0 +1,100 @@
+/* ==========================================================================
+   Weather Lab — Modo leve para celular e tablet (telas de toque ou até 760px)
+
+   O que pesava: cada cartão de vidro tinha desfoque do fundo (backdrop-filter), borda com máscara,
+   sombra grande e texto com sombra; o fundo tinha 5 camadas animadas com mistura de cores; e
+   alguns ícones tinham animação contínua. No celular, tudo isso é refeito a cada quadro da rolagem.
+   Aqui o visual de vidro é mantido com fundos translúcidos e degradês simples (baratos de desenhar),
+   e o fundo vira uma imagem estática. No computador nada muda.
+   Vem por último, para valer sobre as regras de vidro dos outros arquivos.
+   ========================================================================== */
+
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  /* ---- Fundo: aurora estática no lugar das camadas animadas ---- */
+
+  .aurora,
+  .weather-app::before {
+    display: none;
+  }
+
+  .weather-app {
+    background:
+      radial-gradient(70% 30% at 6% 0%, rgba(23, 255, 141, 0.2), transparent 70%),
+      radial-gradient(70% 32% at 52% -6%, rgba(20, 120, 255, 0.24), transparent 70%),
+      radial-gradient(60% 30% at 100% 4%, rgba(255, 157, 218, 0.18), transparent 70%),
+      linear-gradient(160deg, #02110d 0%, #03152c 52%, #1a0f22 100%);
+    background-repeat: no-repeat;
+  }
+
+  /* ---- Cartões de vidro: sem desfoque, sem borda mascarada, sombra pequena ---- */
+
+  .glass-panel {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: rgba(9, 32, 54, 0.74);
+    background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 6px 16px rgba(0, 0, 0, 0.22);
+    text-shadow: none;
+  }
+
+  .glass-panel::before {
+    display: none;
+  }
+
+  /* Estes dois tinham sombra própria: mantém o destaque, só com sombra menor. */
+  .home-day-active {
+    box-shadow:
+      inset 0 -3px 0 var(--green),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 6px 16px rgba(0, 0, 0, 0.22);
+  }
+
+  .map-panel {
+    background-color: rgba(4, 16, 30, 0.6);
+  }
+
+  /* ---- Barra de navegação, logo e controles do mapa: sem desfoque ---- */
+
+  .liquid-dock,
+  .dock-toast,
+  .weather-brand-floating,
+  .home-brand,
+  .map-layers,
+  .map-readout,
+  .map-legend,
+  .map-steps,
+  .map-locate,
+  .map-city-label,
+  .map-status,
+  .map-error,
+  .set-nav,
+  .carousel-button {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .liquid-dock,
+  .dock-toast,
+  .weather-brand-floating,
+  .home-brand,
+  .map-layers,
+  .map-readout,
+  .map-legend,
+  .map-steps,
+  .map-locate,
+  .map-city-label,
+  .map-status,
+  .map-error,
+  .set-nav {
+    background: rgba(9, 28, 37, 0.9);
+  }
+
+  /* ---- Animações contínuas que repintam a tela sem parar ---- */
+
+  .home-weather-icon svg,
+  .fc-water-fill::before {
+    animation: none;
+  }
+}

@@ -121,7 +121,7 @@ export const pt = {
   "set.loc.unavailable": "Não foi possível obter a localização agora. Tente de novo ou escolha uma cidade.", "set.loc.timeout": "A localização demorou demais para responder. Tente novamente.",
   "set.loc.unsupported": "Este navegador não oferece localização. Escolha uma cidade manualmente.",
   "set.look.theme": "Tema", "set.look.themeHint": "O automático acompanha o tema do seu sistema.", "set.look.dark": "Escuro", "set.look.light": "Claro", "set.look.auto": "Automático",
-  "set.look.glass": "Efeitos de vidro", "set.look.glassHint": "O reduzido deixa os painéis mais sólidos: ajuda na leitura e em aparelhos mais lentos.",
+  "set.look.glass": "Efeitos de vidro", "set.look.glassHint": "O reduzido deixa os painéis mais sólidos: ajuda na leitura e em aparelhos mais lentos. No celular e no tablet o vidro já é sempre leve, para a tela rolar suave.",
   "set.look.glassFull": "Completo", "set.look.glassReduced": "Reduzido", "set.look.motion": "Movimento", "set.look.motionHint": "Reduz animações do fundo, das trocas de tela e do globo.",
   "set.look.motionSystem": "Seguir o sistema", "set.look.motionReduced": "Reduzir", "set.look.motionActive": "Seu sistema já pede menos movimento, então ele está reduzido.",
   "set.updates.now": "Atualizar agora", "set.updates.never": "Os dados ainda não foram atualizados nesta sessão.", "set.updates.button": "Atualizar",

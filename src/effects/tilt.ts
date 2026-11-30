@@ -59,14 +59,13 @@ export function computeTilt(rect: RectLike, x: number, y: number): TiltValues | 
   };
 }
 
-const POSITION_VARIABLES = ["--tilt-x", "--tilt-y", "--px", "--py"];
+const POSITION_VARIABLES = ["--tilt-x", "--tilt-y"];
 
 function rest(card: HTMLElement) {
   card.removeAttribute(TILT_ACTIVE_ATTRIBUTE);
   card.style.setProperty("--tilt-x", "0deg");
   card.style.setProperty("--tilt-y", "0deg");
-  card.style.setProperty("--px", "0");
-  card.style.setProperty("--py", "0");
+  
 }
 
 // Liga o efeito. Devolve a função que desliga tudo e devolve os cartões ao normal.
@@ -92,8 +91,7 @@ export function createTiltController(root: Document = document): () => void {
     const style = active.style;
     style.setProperty("--tilt-x", `${values.tiltX.toFixed(2)}deg`);
     style.setProperty("--tilt-y", `${values.tiltY.toFixed(2)}deg`);
-    style.setProperty("--px", values.px.toFixed(3));
-    style.setProperty("--py", values.py.toFixed(3));
+    
     style.setProperty("--light-x", `${values.lightX.toFixed(1)}%`);
     style.setProperty("--light-y", `${values.lightY.toFixed(1)}%`);
   }

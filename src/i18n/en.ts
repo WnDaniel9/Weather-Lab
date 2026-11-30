@@ -113,7 +113,7 @@ export const en: Record<TranslationKey, string> = {
   "set.loc.unavailable": "Couldn't get your location right now. Try again or pick a city.", "set.loc.timeout": "Location took too long to respond. Please try again.",
   "set.loc.unsupported": "This browser doesn't offer location. Pick a city manually.",
   "set.look.theme": "Theme", "set.look.themeHint": "Automatic follows your system theme.", "set.look.dark": "Dark", "set.look.light": "Light", "set.look.auto": "Automatic",
-  "set.look.glass": "Glass effects", "set.look.glassHint": "Reduced makes panels more solid: it helps readability and slower devices.",
+  "set.look.glass": "Glass effects", "set.look.glassHint": "Reduced makes panels more solid: it helps readability and slower devices. On phones and tablets the glass is always light, so scrolling stays smooth.",
   "set.look.glassFull": "Full", "set.look.glassReduced": "Reduced", "set.look.motion": "Motion", "set.look.motionHint": "Reduces background, screen-change and globe animations.",
   "set.look.motionSystem": "Follow system", "set.look.motionReduced": "Reduce", "set.look.motionActive": "Your system already asks for less motion, so it is reduced.",
   "set.updates.now": "Refresh now", "set.updates.never": "Data hasn't been refreshed yet in this session.", "set.updates.button": "Refresh",

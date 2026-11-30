@@ -113,7 +113,7 @@ export const es: Record<TranslationKey, string> = {
   "set.loc.unavailable": "No se pudo obtener tu ubicación ahora. Inténtalo de nuevo o elige una ciudad.", "set.loc.timeout": "La ubicación tardó demasiado en responder. Inténtalo de nuevo.",
   "set.loc.unsupported": "Este navegador no ofrece ubicación. Elige una ciudad manualmente.",
   "set.look.theme": "Tema", "set.look.themeHint": "El automático sigue el tema de tu sistema.", "set.look.dark": "Oscuro", "set.look.light": "Claro", "set.look.auto": "Automático",
-  "set.look.glass": "Efectos de cristal", "set.look.glassHint": "El reducido hace los paneles más sólidos: ayuda a leer y a equipos más lentos.",
+  "set.look.glass": "Efectos de cristal", "set.look.glassHint": "El reducido hace los paneles más sólidos: ayuda a leer y a equipos más lentos. En el móvil y la tableta el cristal ya es siempre ligero, para que el desplazamiento sea fluido.",
   "set.look.glassFull": "Completo", "set.look.glassReduced": "Reducido", "set.look.motion": "Movimiento", "set.look.motionHint": "Reduce las animaciones del fondo, de los cambios de pantalla y del globo.",
   "set.look.motionSystem": "Seguir al sistema", "set.look.motionReduced": "Reducir", "set.look.motionActive": "Tu sistema ya pide menos movimiento, así que está reducido.",
   "set.updates.now": "Actualizar ahora", "set.updates.never": "Los datos aún no se han actualizado en esta sesión.", "set.updates.button": "Actualizar",

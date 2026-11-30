@@ -1,7 +1,8 @@
 /* ==========================================================================
    Weather Lab — Efeito 3D dos cartões e microinterações
-   Quem liga o efeito é o src/effects/tilt.ts: ele só coloca a classe .lab-tilt no cartão sob o
-   mouse e atualiza variáveis (--tilt-x, --tilt-y, --px, --py, --light-x, --light-y).
+      Quem liga o efeito é o src/effects/tilt.ts: ele só coloca a classe .lab-tilt no cartão sob o
+   mouse e atualiza variáveis (--tilt-x, --tilt-y, --light-x, --light-y).
+   Só o CARTÃO se inclina: o conteúdo (temperatura, ícones, textos) fica parado dentro dele.
    Aqui está tudo o que é visual, e só com transform e opacity (leves para a placa de vídeo).
    Vem depois dos outros CSS, então vale sobre as regras de hover antigas dos cartões.
    ========================================================================== */
@@ -24,8 +25,7 @@
     --tilt-y: 0deg;
     --lift: 0px;
     --press: 1;
-    --px: 0;
-    --py: 0;
+    
     --light-x: 50%;
     --light-y: 50%;
     --light-rgb: 170, 255, 207;
@@ -84,48 +84,6 @@
       radial-gradient(90% 80% at 100% 100%, rgba(255, 255, 255, 0.09), transparent 52%);
   }
 
-  /* Profundidade: elementos internos "flutuam" acima do vidro em alturas diferentes.
-     (O navegador desliga o 3D real em elementos com desfoque de fundo, então cada camada
-     recebe a sua própria perspectiva + um pequeno deslocamento na direção do cursor.) */
-  .lab-tilt .home-weather-icon { --depth: 38; }
-  .lab-tilt .home-temp { --depth: 30; }
-  .lab-tilt .home-city-header h1,
-  .lab-tilt .home-condition { --depth: 14; }
-  .lab-tilt .home-stat-icon { --depth: 26; }
-  .lab-tilt .home-stat-value { --depth: 16; }
-  .lab-tilt .home-day-icon { --depth: 24; }
-  .lab-tilt .home-day-max { --depth: 12; }
-  .lab-tilt .saved-city-weather { --depth: 26; }
-  .lab-tilt.saved-city-card h3 { --depth: 12; }
-  .lab-tilt .fc-value { --depth: 16; }
-  .lab-tilt .fc-compass,
-  .lab-tilt .fc-moon { --depth: 24; }
-  .lab-tilt .fc-sun-arc,
-  .lab-tilt .fc-spark-wrap { --depth: 12; }
-  .lab-tilt .air-badge { --depth: 30; }
-  .lab-tilt .pollutant-symbol { --depth: 14; }
-  .lab-tilt.pollutant-card > strong { --depth: 16; }
-
-  .lab-tilt :is(
-    .home-weather-icon, .home-temp, .home-city-header h1, .home-condition,
-    .home-stat-icon, .home-stat-value, .home-day-icon, .home-day-max,
-    .saved-city-weather, .saved-city-card h3,
-    .fc-value, .fc-compass, .fc-moon, .fc-sun-arc, .fc-spark-wrap,
-    .air-badge, .pollutant-symbol, .pollutant-card > strong
-  ) {
-    transform: perspective(900px) translate3d(calc(var(--px) * var(--depth) * 0.4px), calc(var(--py) * var(--depth) * 0.4px), calc(var(--depth) * 1px));
-    transition: transform 0.7s var(--ease-out);
-  }
-
-  .lab-tilt[data-lab-tilt] :is(
-    .home-weather-icon, .home-temp, .home-city-header h1, .home-condition,
-    .home-stat-icon, .home-stat-value, .home-day-icon, .home-day-max,
-    .saved-city-weather, .saved-city-card h3,
-    .fc-value, .fc-compass, .fc-moon, .fc-sun-arc, .fc-spark-wrap,
-    .air-badge, .pollutant-symbol, .pollutant-card > strong
-  ) {
-    transition-duration: 0.16s;
-  }
 }
 
 /* No tema claro a luz vira um branco mais forte (o verde sumiria no vidro claro). */
