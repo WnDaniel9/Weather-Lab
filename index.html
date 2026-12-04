@@ -1,13 +1,52 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>weather-lab</title>
+    <meta name="theme-color" content="#02110d" />
+    <meta name="color-scheme" content="dark light" />
+
+    <title>Weather Lab</title>
+    <meta
+      name="description"
+      content="Weather Lab: previsão do tempo, qualidade do ar e um globo 3D com camadas de clima, num visual de vidro líquido. Feito com React, TypeScript e three.js."
+    />
+
+    <!--
+      Pré-visualização do link (LinkedIn, WhatsApp, Slack...).
+      Endereço do site: https://weather-lab-wn.vercel.app/ (usado nas 4 linhas abaixo).
+    -->
+    <link rel="canonical" href="https://weather-lab-wn.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Weather Lab" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="Weather Lab" />
+    <meta
+      property="og:description"
+      content="Weather Lab: previsão do tempo, qualidade do ar e um globo 3D com camadas de clima, num visual de vidro líquido. Feito com React, TypeScript e three.js."
+    />
+    <meta property="og:url" content="https://weather-lab-wn.vercel.app/" />
+    <meta property="og:image" content="https://weather-lab-wn.vercel.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Weather Lab: cartão de clima em vidro líquido sobre um fundo de aurora" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Weather Lab" />
+    <meta
+      name="twitter:description"
+      content="Weather Lab: previsão do tempo, qualidade do ar e um globo 3D com camadas de clima, num visual de vidro líquido. Feito com React, TypeScript e three.js."
+    />
+    <meta name="twitter:image" content="https://weather-lab-wn.vercel.app/og-image.png" />
+
+    <!-- Abre a conexão com a API do tempo antes do app pedir os dados (carrega um pouco mais rápido). -->
+    <link rel="preconnect" href="https://api.open-meteo.com" crossorigin />
+    <link rel="preconnect" href="https://geocoding-api.open-meteo.com" crossorigin />
   </head>
   <body>
     <div id="root"></div>
+    <noscript>Weather Lab precisa do JavaScript ativado para funcionar. / Weather Lab needs JavaScript to run.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

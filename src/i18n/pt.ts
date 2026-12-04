@@ -16,6 +16,7 @@ export const pt = {
   "error.offline": "Sem conexão com a internet. Verifique a rede e tente novamente.",
   "error.city": "Não foi possível buscar a cidade. Tente novamente.", "error.cityNotFound": "Cidade não encontrada. Tente outro nome.",
   "error.pageLoad": "Não foi possível carregar esta aba. Verifique sua conexão e tente novamente.", "error.staleData": "Não foi possível atualizar agora. Mostrando o último clima salvo, de {time}.", "common.reload": "Recarregar página", "set.privacy.lastWeather": "O último clima consultado, para abrir mais rápido e funcionar sem internet",
+  "footer.dataBy": "Dados do tempo por",
   "error.locate": "Não foi possível localizar {name}.", "location.mine": "Minha localização",
   // Condições do tempo
   "weather.clear": "Céu limpo", "weather.mostlyClear": "Predominantemente limpo", "weather.partlyCloudy": "Parcialmente nublado",
@@ -145,7 +146,7 @@ export const pt = {
   "set.privacy.confirmAll": "Isso apagará as configurações, as {count} cidades salvas, as pesquisas e o cache. Não dá para desfazer. Outros sites e dados do navegador não são afetados.",
   "set.privacy.confirmYes": "Sim, apagar", "set.privacy.doneRestore": "Configurações restauradas. As cidades salvas foram mantidas.", "set.privacy.doneRecents": "Pesquisas recentes apagadas.",
   "set.privacy.doneFavorites": "Cidades salvas apagadas.", "set.privacy.doneAll": "Dados locais apagados.",
-  "set.about.version": "Versão {version}", "set.about.tagline": "Clima em vidro líquido", "set.about.data": "Fonte dos dados", "set.about.dataHint": "Previsão do tempo e qualidade do ar.",
-  "set.about.tech": "Tecnologias", "set.about.links": "Links", "set.about.portfolio": "Portfólio",
+  "set.about.version": "Versão {version}", "set.about.tagline": "Aplicação web de clima", "set.about.data": "Fonte dos dados", "set.about.dataHint": "Previsão do tempo e qualidade do ar.",
+  "set.about.tech": "Tecnologias", "set.about.links": "Links", "set.about.portfolio": "Portfólio", "set.about.author": "Autoria",
   "set.about.credits": "Imagem da Terra: NASA Blue Marble, distribuída pelo pacote three-globe. Dados meteorológicos: Open-Meteo.",
 } as const satisfies Record<string, string>;

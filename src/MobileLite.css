@@ -12,35 +12,54 @@
 @media (max-width: 760px), (hover: none) and (pointer: coarse) {
   /* ---- Fundo: aurora estática no lugar das camadas animadas ---- */
 
-  .aurora,
-  .weather-app::before {
+  .aurora {
     display: none;
   }
 
+  /* A aurora vira uma camada FIXA e parada atrás da página inteira (no lugar das estrelas
+     animadas). Fixa, ela é desenhada uma vez e só deslizada pela placa de vídeo na rolagem;
+     e o vidro tem cor atrás dele em qualquer altura da página, não só no topo. */
   .weather-app {
-    background:
-      radial-gradient(70% 30% at 6% 0%, rgba(23, 255, 141, 0.2), transparent 70%),
-      radial-gradient(70% 32% at 52% -6%, rgba(20, 120, 255, 0.24), transparent 70%),
-      radial-gradient(60% 30% at 100% 4%, rgba(255, 157, 218, 0.18), transparent 70%),
-      linear-gradient(160deg, #02110d 0%, #03152c 52%, #1a0f22 100%);
-    background-repeat: no-repeat;
+    background: #03121f;
   }
 
-  /* ---- Cartões de vidro: sem desfoque, sem borda mascarada, sombra pequena ---- */
+  .weather-app::before {
+    background:
+      radial-gradient(1.5px 1.5px at 12% 18%, rgba(255, 255, 255, 0.7), transparent),
+      radial-gradient(1px 1px at 38% 9%, rgba(255, 255, 255, 0.6), transparent),
+      radial-gradient(1.5px 1.5px at 71% 14%, rgba(255, 255, 255, 0.7), transparent),
+      radial-gradient(1px 1px at 88% 36%, rgba(255, 255, 255, 0.5), transparent),
+      radial-gradient(90% 42% at 0% 0%, rgba(23, 255, 141, 0.26), transparent 70%),
+      radial-gradient(85% 40% at 55% -8%, rgba(20, 120, 255, 0.3), transparent 70%),
+      radial-gradient(75% 38% at 100% 8%, rgba(255, 157, 218, 0.22), transparent 70%),
+      radial-gradient(80% 40% at 0% 70%, rgba(20, 200, 160, 0.16), transparent 70%),
+      radial-gradient(90% 45% at 100% 95%, rgba(150, 90, 255, 0.2), transparent 70%),
+      linear-gradient(160deg, #02110d 0%, #03152c 52%, #1a0f22 100%);
+    animation: none;
+  }
+
+  /* ---- Cartões de vidro ----
+     Sem desfoque (é o que pesava na rolagem), mas com o resto do "liquid glass" do
+     computador: vidro mais translúcido, reflexo de luz em diagonal, brilho na borda
+     superior e a borda especular (parada, em vez de girando). */
 
   .glass-panel {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background-color: rgba(9, 32, 54, 0.74);
-    background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02));
+    border-color: rgba(255, 255, 255, 0.14);
+    background-color: rgba(14, 42, 68, 0.44);
+    background-image:
+      linear-gradient(155deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.05) 34%, rgba(255, 255, 255, 0.015) 62%, rgba(255, 255, 255, 0.07) 100%);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.16),
-      0 6px 16px rgba(0, 0, 0, 0.22);
-    text-shadow: none;
+      inset 0 1px 1px rgba(255, 255, 255, 0.42),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.1),
+      inset 0 0 22px rgba(255, 255, 255, 0.05),
+      0 8px 22px rgba(0, 0, 0, 0.24);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.22);
   }
 
   .glass-panel::before {
-    display: none;
+    animation: none;
   }
 
   /* Estes dois tinham sombra própria: mantém o destaque, só com sombra menor. */
@@ -88,7 +107,21 @@
   .map-status,
   .map-error,
   .set-nav {
-    background: rgba(9, 28, 37, 0.9);
+    background:
+      linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03) 45%, rgba(255, 255, 255, 0.06)),
+      rgba(12, 36, 48, 0.66);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.32),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.08),
+      0 8px 22px rgba(0, 0, 0, 0.26);
+  }
+
+  /* A navegação flutua por cima do conteúdo que rola: um pouco mais opaca,
+     para os ícones continuarem legíveis sobre qualquer cartão. */
+  .liquid-dock {
+    background:
+      linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03) 45%, rgba(255, 255, 255, 0.06)),
+      rgba(10, 30, 42, 0.8);
   }
 
   /* ---- Animações contínuas que repintam a tela sem parar ---- */

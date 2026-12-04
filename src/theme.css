@@ -1174,3 +1174,7 @@ html[data-motion="reduced"] {
 /* Ícones de noite no tema claro (a lua precisa ficar escura para aparecer no fundo claro) */
 [data-theme="light"] .weather-app svg[class~="lucide-moon"] { --icon: #4a5a99; }
 [data-theme="light"] .weather-app svg[class~="lucide-cloud-moon"] { --icon: #53619c; }
+
+[data-theme="light"] .site-footer { color: #4a5f72; }
+[data-theme="light"] .site-footer a { color: #0b7f48; }
+[data-theme="light"] .site-footer a:hover { color: #05301d; }

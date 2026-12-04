@@ -309,6 +309,20 @@ function MapPage({ city, refreshKey }: MapPageProps) {
 
   const [probe, setProbe] = useState<Probe | null>(null);
 
+  // A janelinha do ponto escolhido sai com a mesma animação da entrada, ao contrário:
+  // enquanto "closing" estiver ligado ela continua na tela, tocando a saída.
+  const [probeClosing, setProbeClosing] = useState(false);
+
+  function closeProbe() {
+    if (reducedMotion) {
+      setProbe(null);
+
+      return;
+    }
+
+    setProbeClosing(true);
+  }
+
   // "attempt" aumenta a cada clique em "Tentar novamente" e refaz o pedido.
   const [attempt, setAttempt] = useState(0);
 
@@ -530,6 +544,11 @@ function MapPage({ city, refreshKey }: MapPageProps) {
 
       if (width === 0 || height === 0) return;
 
+      // Em telas grandes o conteúdo ganha zoom (Layout.css); o canvas acompanha para não borrar.
+      const cssZoom = (stage as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom ?? 1;
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio * cssZoom, IS_TOUCH ? 1.5 : 2));
+
       renderer.setSize(width, height);
 
       camera.aspect = width / height;
@@ -648,7 +667,12 @@ function MapPage({ city, refreshKey }: MapPageProps) {
 
       const hit = raycaster.intersectObject(earth)[0];
 
-      if (hit) setProbe(vectorToLatLng(hit.point));
+      if (hit) {
+        // Clicar em outro ponto enquanto a janelinha fecha: ela volta a ficar aberta.
+        setProbeClosing(false);
+
+        setProbe(vectorToLatLng(hit.point));
+      }
     }
 
     renderer.domElement.addEventListener("pointerdown", onPointerDown);
@@ -937,7 +961,18 @@ function MapPage({ city, refreshKey }: MapPageProps) {
           </div>
 
           {probe && probeValues && (
-            <aside className="map-readout" aria-live="polite">
+            <aside
+              aria-live="polite"
+              className={probeClosing ? "map-readout map-readout-closing" : "map-readout"}
+              onAnimationEnd={(event) => {
+                // Só a animação de saída da própria janelinha (não as dos itens dentro dela).
+                if (event.target !== event.currentTarget || event.animationName !== "map-readout-out") return;
+
+                setProbe(null);
+
+                setProbeClosing(false);
+              }}
+            >
               <header>
                 <div>
                   <strong>{t("map.selectedPoint")}</strong>
@@ -947,7 +982,8 @@ function MapPage({ city, refreshKey }: MapPageProps) {
 
                 <button
                   aria-label={t("common.close")}
-                  onClick={() => setProbe(null)}
+                  disabled={probeClosing}
+                  onClick={closeProbe}
                   type="button"
                 >
                   <X aria-hidden="true" />

@@ -15,6 +15,7 @@ export const en: Record<TranslationKey, string> = {
   "error.offline": "No internet connection. Check your network and try again.",
   "error.city": "Couldn't search for the city. Please try again.", "error.cityNotFound": "City not found. Try another name.",
   "error.pageLoad": "Couldn't load this tab. Check your connection and try again.", "error.staleData": "Couldn't refresh right now. Showing the last saved weather, from {time}.", "common.reload": "Reload page", "set.privacy.lastWeather": "The last weather you looked up, so the app opens faster and works offline",
+  "footer.dataBy": "Weather data by",
   "error.locate": "Couldn't locate {name}.", "location.mine": "My location",
   "weather.clear": "Clear sky", "weather.mostlyClear": "Mostly clear", "weather.partlyCloudy": "Partly cloudy",
   "weather.cloudy": "Cloudy", "weather.fog": "Fog", "weather.drizzle": "Drizzle", "weather.rain": "Rain",
@@ -137,7 +138,7 @@ export const en: Record<TranslationKey, string> = {
   "set.privacy.confirmAll": "This will delete settings, your {count} saved cities, searches and cache. It can't be undone. Other sites and browser data are not affected.",
   "set.privacy.confirmYes": "Yes, delete", "set.privacy.doneRestore": "Settings restored. Your saved cities were kept.", "set.privacy.doneRecents": "Recent searches deleted.",
   "set.privacy.doneFavorites": "Saved cities deleted.", "set.privacy.doneAll": "Local data deleted.",
-  "set.about.version": "Version {version}", "set.about.tagline": "Weather in liquid glass", "set.about.data": "Data source", "set.about.dataHint": "Weather forecast and air quality.",
-  "set.about.tech": "Technologies", "set.about.links": "Links", "set.about.portfolio": "Portfolio",
+  "set.about.version": "Version {version}", "set.about.tagline": "Weather web app", "set.about.data": "Data source", "set.about.dataHint": "Weather forecast and air quality.",
+  "set.about.tech": "Technologies", "set.about.links": "Links", "set.about.portfolio": "Portfolio", "set.about.author": "Author",
   "set.about.credits": "Earth image: NASA Blue Marble, distributed by the three-globe package. Weather data: Open-Meteo.",
 };

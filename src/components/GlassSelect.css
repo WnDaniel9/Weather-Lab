@@ -1,0 +1,259 @@
+/* ==========================================================================
+   Weather Lab — Lista de seleção de vidro (GlassSelect.tsx)
+   Botão no estilo dos outros controles das Configurações; o menu é um painel de
+   vidro escuro com as opções em linhas grandes, como o menu do portfólio.
+   ========================================================================== */
+
+.glass-select {
+  position: relative;
+  min-width: 220px;
+}
+
+/* Aberta, fica por cima das linhas seguintes do painel. A linha inteira sobe junto:
+   as linhas entram com animação (Motion.css) e o navegador pode deixá-las numa camada
+   própria, que seria desenhada por cima do menu. */
+.glass-select-open {
+  z-index: 30;
+}
+
+:has(> .set-row-control .glass-select-open),
+.set-panel-body > :has(.glass-select-open) {
+  position: relative;
+  z-index: 30;
+}
+
+/* ---- Botão ---- */
+
+.glass-select-button {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px 0 16px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid rgba(220, 255, 242, 0.18);
+  border-radius: 15px;
+  color: #ffffff;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)),
+    rgba(9, 28, 37, 0.45);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease,
+    box-shadow 0.3s ease;
+}
+
+.glass-select-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.glass-select-placeholder {
+  color: #c1d1dc;
+}
+
+.glass-select-chevron {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: #86ffc2;
+  transition: transform 0.4s var(--ease-out);
+}
+
+.glass-select-open .glass-select-button {
+  border-color: rgba(101, 246, 183, 0.5);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.16),
+    0 0 0 4px rgba(72, 230, 157, 0.1);
+}
+
+.glass-select-open .glass-select-chevron {
+  transform: rotate(180deg);
+}
+
+.glass-select-button:focus-visible {
+  outline: 2px solid var(--green-soft);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .glass-select-button:hover {
+    border-color: rgba(101, 246, 183, 0.38);
+  }
+}
+
+/* ---- Menu ---- */
+
+.glass-select-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  display: flex;
+  width: max(100%, 260px);
+  max-height: min(340px, 60vh);
+  margin: 0;
+  padding: 8px;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  border: 1px solid rgba(220, 255, 242, 0.16);
+  border-radius: 22px;
+  /* Opaco de propósito: o menu fica dentro de um painel que já tem desfoque, e um
+     desfoque dentro do outro não funciona — o texto das linhas de trás apareceria
+     entre as opções. O reflexo de luz no canto mantém o ar de vidro. */
+  background:
+    radial-gradient(120% 70% at 0% 0%, rgba(255, 255, 255, 0.09), transparent 55%),
+    rgb(7, 20, 27);
+  box-shadow:
+    0 22px 50px rgba(0, 0, 0, 0.45),
+    0 4px 14px rgba(0, 0, 0, 0.25),
+    inset 0 1px 1px rgba(255, 255, 255, 0.1);
+  scrollbar-width: none;
+  transform-origin: top right;
+  animation: glass-select-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.glass-select-menu::-webkit-scrollbar {
+  display: none;
+}
+
+/* Fechando: a mesma animação, de trás para frente. */
+.glass-select-menu-closing {
+  animation: glass-select-out 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+.glass-select-option {
+  display: flex;
+  min-height: 48px;
+  padding: 0 16px;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  color: #f2f8ff;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+  animation: glass-select-option-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.glass-select-option-label {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.glass-select-option small {
+  color: #9db0bd;
+  font-size: 12px;
+}
+
+/* Opção sob o cursor ou o teclado. */
+.glass-select-option-active {
+  background: rgba(119, 244, 190, 0.1);
+}
+
+/* Opção escolhida: verde, com o ✓. */
+.glass-select-option-selected {
+  border-color: rgba(101, 246, 183, 0.22);
+  background: rgba(72, 230, 157, 0.13);
+  color: #86ffc2;
+}
+
+.glass-select-check {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+@keyframes glass-select-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+}
+
+@keyframes glass-select-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+}
+
+@keyframes glass-select-option-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* Celular: a lista ocupa a largura da linha e abre logo abaixo. */
+@media (max-width: 680px) {
+  .glass-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .glass-select-menu {
+    left: 0;
+    width: 100%;
+    transform-origin: top center;
+  }
+}
+
+/* ---- Tema claro ---- */
+
+[data-theme="light"] .glass-select-button {
+  border-color: rgba(0, 0, 0, 0.14);
+  color: #0d2233;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8);
+}
+
+[data-theme="light"] .glass-select-placeholder {
+  color: #4a6070;
+}
+
+[data-theme="light"] .glass-select-chevron {
+  color: #0a7a45;
+}
+
+[data-theme="light"] .glass-select-menu {
+  border-color: rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 22px 50px rgba(20, 40, 60, 0.22);
+}
+
+[data-theme="light"] .glass-select-option {
+  color: #0d2233;
+}
+
+[data-theme="light"] .glass-select-option small {
+  color: #4a6070;
+}
+
+[data-theme="light"] .glass-select-option-active {
+  background: rgba(10, 122, 69, 0.08);
+}
+
+[data-theme="light"] .glass-select-option-selected {
+  border-color: rgba(10, 122, 69, 0.2);
+  background: rgba(10, 122, 69, 0.12);
+  color: #0a6a3c;
+}

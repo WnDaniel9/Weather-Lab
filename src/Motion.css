@@ -1,0 +1,350 @@
+/* ==========================================================================
+   Weather Lab — Movimento
+   - Entrada em cascata: ao abrir uma aba, os cartões entram um depois do outro,
+     subindo devagar e desacelerando no fim (sem desfoque).
+   - Configurações: a troca de seção também entra em cascata.
+   - Tilt 3D na logo e nas abas de Configurações (o tilt dos cartões está no Tilt.css).
+   - Navegação: espera um pouco antes de fechar quando o mouse sai.
+   Vem depois do Layout.css. Com "Reduzir movimento", o theme.css e o App.css zeram
+   as animações, então tudo aparece direto.
+   ========================================================================== */
+
+:root {
+  --glide-duration: 0.85s; /* quanto cada cartão leva para chegar */
+  --glide-step: 60ms; /* intervalo entre um cartão e o próximo */
+  --glide-shift: 26px; /* de quão baixo o cartão vem */
+  --glide-ease: cubic-bezier(0.16, 1, 0.3, 1); /* sai rápido e pousa devagar */
+}
+
+@keyframes glide-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--glide-shift), 0) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Entrada em cascata
+   Cada item recebe a posição dele na fila: --base (onde o grupo começa) mais
+   --n (a ordem dentro do grupo, pelo :nth-child). O atraso é (base + n) × passo.
+   O "backwards" faz o item ficar invisível enquanto espera a vez e, ao terminar,
+   devolve o transform para o tilt.
+   -------------------------------------------------------------------------- */
+
+.dashboard :is(
+  .home-brand, .home-alert, .home-city, .home-stat, .home-section-title, .home-hourly, .home-day,
+  .saved-page-header, .saved-city-card:not(.saved-city-card-removing), .saved-empty,
+  .fc-header, .fc-card,
+  .air-header, .air-current, .air-forecast, .air-section-header, .pollutant-card, .air-footnote,
+  .map-header, .map-panel, .map-footnote,
+  .set-header, .set-nav-item, .set-panel, .set-panel-body > *
+),
+.dashboard > .site-footer {
+  animation: glide-in var(--glide-duration) var(--glide-ease) backwards;
+  animation-delay: calc(var(--glide-step) * (var(--base, 0) + var(--n, 0)));
+}
+
+/* Ordem dentro de cada grupo (até 12; do 12º em diante entram juntos). */
+.dashboard :is(.home-stat, .home-day, .saved-city-card, .fc-card, .pollutant-card, .set-nav-item, .set-panel-body > *):nth-child(2) { --n: 1; }
+.dashboard :is(.home-stat, .home-day, .saved-city-card, .fc-card, .pollutant-card, .set-nav-item, .set-panel-body > *):nth-child(3) { --n: 2; }
+.dashboard :is(.home-stat, .home-day, .saved-city-card, .fc-card, .pollutant-card, .set-nav-item, .set-panel-body > *):nth-child(4) { --n: 3; }
+.dashboard :is(.home-stat, .home-day, .saved-city-card, .fc-card, .pollutant-card, .set-nav-item, .set-panel-body > *):nth-child(5) { --n: 4; }
+.dashboard :is(.home-stat, .home-day, .saved-city-card, .fc-card, .pollutant-card, .set-nav-item, .set-panel-body > *):nth-child(6) { --n: 5; }
+.dashboard :is(.home-stat, .home-day, .saved-city-card, .fc-card, .pollutant-card, .set-nav-item, .set-panel-body > *):nth-child(7) { --n: 6; }
+.dashboard :is(.home-stat, .home-day, .saved-city-card, .fc-card, .pollutant-card, .set-nav-item, .set-panel-body > *):nth-child(8) { --n: 7; }
+.dashboard :is(.home-stat, .home-day, .saved-city-card, .fc-card, .pollutant-card, .set-nav-item, .set-panel-body > *):nth-child(9) { --n: 8; }
+.dashboard :is(.home-stat, .home-day, .saved-city-card, .fc-card, .pollutant-card, .set-nav-item, .set-panel-body > *):nth-child(10) { --n: 9; }
+.dashboard :is(.home-stat, .home-day, .saved-city-card, .fc-card, .pollutant-card, .set-nav-item, .set-panel-body > *):nth-child(11) { --n: 10; }
+.dashboard :is(.home-stat, .home-day, .saved-city-card, .fc-card, .pollutant-card, .set-nav-item, .set-panel-body > *):nth-child(n + 12) { --n: 11; }
+
+/* Os contêineres não animam mais como um bloco só: quem entra são os itens. */
+.dashboard :is(.home-stats, .home-section, .fc-page, .air-page, .map-page, .set-page, .saved-page) {
+  animation: none;
+}
+
+/* Início: logo → cidade → indicadores → previsão por hora → 7 dias. */
+.dashboard .home-city,
+.dashboard .home-alert { --base: 1; }
+.dashboard .home-stat { --base: 2; }
+.dashboard .home-grid + .home-section :is(.home-section-title, .home-hourly) { --base: 5; }
+.dashboard .home-section + .home-section .home-section-title { --base: 6; }
+.dashboard .home-day { --base: 7; }
+
+/* Cidades salvas */
+.dashboard :is(.saved-city-card, .saved-empty) { --base: 1; }
+
+/* Previsão */
+.dashboard .fc-card { --base: 1; }
+
+/* Qualidade do ar */
+.dashboard .air-current { --base: 1; }
+.dashboard .air-forecast { --base: 2; }
+.dashboard .air-section-header { --base: 3; }
+.dashboard .pollutant-card { --base: 4; }
+.dashboard .air-footnote { --base: 10; }
+
+/* Mapas */
+.dashboard .map-panel { --base: 1; }
+.dashboard .map-footnote { --base: 3; }
+
+/* Configurações: título → abas (uma a uma) → painel. */
+.dashboard .set-nav-item { --base: 1; }
+.dashboard .set-panel { --base: 2; }
+
+/* Conteúdo da seção: na troca de seção (o React remonta o .set-panel-body),
+   título, texto e cada linha entram em sequência, um pouco mais curtos. */
+.dashboard .set-panel-body > * {
+  --base: 1;
+  --glide-shift: 16px;
+  --glide-duration: 0.7s;
+}
+
+/* Rodapé: por último. */
+.dashboard > .site-footer { --base: 8; }
+
+/* Celular: mesma cascata, deslocamento menor (a tela é estreita e rola mais). */
+@media (max-width: 760px) {
+  :root {
+    --glide-shift: 18px;
+    --glide-step: 50ms;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Tilt 3D na logo e nas abas de Configurações
+   O tilt.ts já inclina; aqui só ajustamos a altura do "pulo", a luz (estes
+   elementos não tinham a camada ::after) e as transições que cada um já tinha.
+   -------------------------------------------------------------------------- */
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .home-brand,
+  .set-nav-item {
+    position: relative;
+  }
+
+  .home-brand.lab-tilt[data-lab-tilt] { --lift: -3px; }
+  .weather-brand-floating.lab-tilt[data-lab-tilt] { --lift: -2px; }
+  .set-nav-item.lab-tilt[data-lab-tilt] { --lift: -2px; }
+
+  /* Luz que segue o cursor (sem os reflexos de canto dos cartões grandes). */
+  .home-brand.lab-tilt.lab-tilt::after,
+  .weather-brand-floating.lab-tilt.lab-tilt::after,
+  .set-nav-item.lab-tilt.lab-tilt::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      circle at var(--light-x) var(--light-y),
+      rgba(var(--light-rgb), calc(0.16 * var(--lab-light) * var(--light-strength))),
+      transparent 65%
+    );
+    content: "";
+    pointer-events: none;
+  }
+
+  /* A logo flutuante abre ao passar o mouse: mantém essa transição junto com a do tilt. */
+  .weather-brand-floating.lab-tilt.lab-tilt {
+    transition:
+      transform 0.7s var(--ease-out),
+      --lab-light 0.4s ease,
+      width 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-radius 220ms ease,
+      background 220ms ease,
+      box-shadow 220ms ease;
+  }
+
+  .weather-brand-floating.lab-tilt.lab-tilt[data-lab-tilt] {
+    transition:
+      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      --lab-light 0.4s ease,
+      width 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-radius 220ms ease,
+      background 220ms ease,
+      box-shadow 220ms ease;
+  }
+
+  /* Abas de Configurações: mantém a troca de cor do texto. */
+  .set-nav-item.lab-tilt.lab-tilt {
+    transition:
+      transform 0.7s var(--ease-out),
+      --lab-light 0.4s ease,
+      background 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .set-nav-item.lab-tilt.lab-tilt[data-lab-tilt] {
+    transition:
+      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      --lab-light 0.4s ease,
+      background 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Navegação: fecha com calma
+   Abre na hora, mas ao tirar o mouse espera 0,6 s e fecha mais devagar.
+   (As regras com :has() ficam separadas, como no App.css.)
+   -------------------------------------------------------------------------- */
+
+@media (min-width: 761px) {
+  /* Fechando: o texto some primeiro, depois o painel encolhe. */
+  .liquid-dock {
+    transition: width 460ms cubic-bezier(0.22, 1, 0.36, 1) 0.65s;
+  }
+
+  .liquid-dock .dock-item {
+    transition:
+      width 460ms cubic-bezier(0.22, 1, 0.36, 1) 0.65s,
+      background 220ms ease,
+      border-color 220ms ease,
+      box-shadow 220ms ease,
+      transform 220ms ease;
+  }
+
+  .liquid-dock .dock-item span {
+    transition:
+      opacity 240ms ease 0.6s,
+      max-width 420ms ease 0.65s;
+  }
+
+  /* Abrindo: sem espera. */
+  .liquid-dock:hover {
+    transition: width 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .liquid-dock:hover .dock-item {
+    transition:
+      width 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      background 220ms ease,
+      border-color 220ms ease,
+      box-shadow 220ms ease,
+      transform 220ms ease;
+  }
+
+  .liquid-dock:hover .dock-item span {
+    transition:
+      opacity 180ms ease 60ms,
+      max-width 250ms ease;
+  }
+
+  .liquid-dock:has(.dock-item:focus-visible) {
+    transition: width 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .liquid-dock:has(.dock-item:focus-visible) .dock-item {
+    transition:
+      width 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      background 220ms ease,
+      border-color 220ms ease,
+      box-shadow 220ms ease,
+      transform 220ms ease;
+  }
+
+  .liquid-dock:has(.dock-item:focus-visible) .dock-item span {
+    transition:
+      opacity 180ms ease 60ms,
+      max-width 250ms ease;
+  }
+}
+
+/* Movimento reduzido (do sistema ou do app): sem espera para fechar. */
+@media (prefers-reduced-motion: reduce) {
+  .liquid-dock,
+  .liquid-dock .dock-item,
+  .liquid-dock .dock-item span {
+    transition-delay: 0s !important;
+  }
+}
+
+[data-motion="reduced"] .liquid-dock,
+[data-motion="reduced"] .liquid-dock .dock-item,
+[data-motion="reduced"] .liquid-dock .dock-item span {
+  transition-delay: 0s !important;
+}
+
+/* --------------------------------------------------------------------------
+   Intensidade do tilt nos elementos pequenos
+   O tilt.ts calcula a inclinação pensando em cartões grandes (até 8°). Numa pílula
+   de 60px de altura isso quase não muda a forma: aqui a inclinação é multiplicada e
+   a perspectiva fica mais curta, para o 3D aparecer como nos cartões.
+   -------------------------------------------------------------------------- */
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* Logo grande da Início: inclina bastante, como um cartão de vidro. */
+  .home-brand.lab-tilt.lab-tilt {
+    transform:
+      perspective(420px)
+      translate3d(0, var(--lift), 0)
+      rotateX(calc(var(--tilt-x) * 2.2))
+      rotateY(calc(var(--tilt-y) * 2))
+      scale(var(--press));
+  }
+
+  .home-brand.lab-tilt.lab-tilt[data-lab-tilt] {
+    --lift: -4px;
+  }
+
+  /* Logo pequena do canto (nas outras abas). */
+  .weather-brand-floating.lab-tilt.lab-tilt {
+    transform:
+      perspective(320px)
+      translate3d(0, var(--lift), 0)
+      rotateX(calc(var(--tilt-x) * 2))
+      rotateY(calc(var(--tilt-y) * 1.6))
+      scale(var(--press));
+  }
+
+  /* Abas de Configurações: dobram de forma visível, mas sem a pressa dos cartões —
+     acompanham o mouse com um pequeno atraso e voltam devagar. */
+  .set-nav-item.lab-tilt.lab-tilt {
+    transform:
+      perspective(520px)
+      translate3d(0, var(--lift), 0)
+      rotateX(calc(var(--tilt-x) * 2.4))
+      rotateY(calc(var(--tilt-y) * 1.3))
+      scale(var(--press));
+    transition:
+      transform 0.9s var(--ease-out),
+      --lab-light 0.5s ease,
+      background 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .set-nav-item.lab-tilt.lab-tilt[data-lab-tilt] {
+    transition:
+      transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+      --lab-light 0.5s ease,
+      background 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Desempenho: brilho da borda do vidro
+   A borda especular gira animando uma variável CSS (--glass-angle). Isso não roda
+   na placa de vídeo: o navegador repinta CADA cartão em todos os quadros. Com ~13
+   cartões na Início, a rolagem perdia quadros (medido: 4–5% de quadros acima de
+   25 ms, contra 0% com a borda parada).
+   Agora as bordas ficam paradas, com o brilho vindo do canto de cima, como uma
+   luz; só o cartão sob o mouse mantém o brilho girando (um cartão repintando por vez).
+   -------------------------------------------------------------------------- */
+
+.glass-panel::before {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .glass-panel:hover::before {
+    animation-play-state: running;
+  }
+}

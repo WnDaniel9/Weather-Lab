@@ -13,11 +13,17 @@ import {
   type ReactNode,
 } from "react";
 
-import type { WeatherPage } from "./components/Sidebar";
+import { flushSync } from "react-dom";
+
+import type { WeatherPage } from "./types";
+
+// Ordem das abas na navegação: define a direção da transição entre elas.
+const PAGE_ORDER: WeatherPage[] = ["inicio", "favoritos", "previsao", "mapas", "qualidade-ar", "configuracoes"];
 
 import AirQualityPage from "./components/AirQualityPage";
 import ForecastPage from "./components/ForecastPage";
 
+import AppErrorBoundary from "./components/AppErrorBoundary";
 import SettingsPage from "./components/SettingsPage";
 
 import type { TranslationKey } from "./i18n/translations";
@@ -39,6 +45,7 @@ import {
   writeStorage,
 } from "./settings/storage";
 import { useUnits, type UnitFormatter } from "./settings/units";
+import { englishQuery, isSettlement, labelPlace, nameMatches, placeScore, type RawPlace } from "./settings/places";
 import { useTilt } from "./effects/useTilt";
 
 import {
@@ -87,6 +94,12 @@ import "./Tilt.css";
 
 // Tema claro, vidro reduzido e movimento reduzido (vem por último para valer sobre os demais).
 import "./theme.css";
+
+// Espaço ao lado da navegação e escala em telas grandes.
+import "./Layout.css";
+
+// Entrada em cascata dos cartões, tilt da logo e das abas de Configurações, atraso da navegação.
+import "./Motion.css";
 
 // Modo leve para celular e tablet (vem por último para valer sobre o vidro dos outros arquivos).
 import "./MobileLite.css";
@@ -622,40 +635,110 @@ async function searchCities(
 
   language: Language = "pt-BR",
 ): Promise<GeocodingResult[]> {
-  const response = await fetch(
-    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
-      query,
-    )}&count=${count}&language=${LANGUAGE_CODES[language]}&format=json`,
+  /* Duas buscas ao mesmo tempo: no idioma do app e em inglês.
+     - A de inglês dá os nomes de referência (estados dos EUA, províncias do Canadá) que
+       corrigem as traduções da API (src/settings/places.ts).
+     - Ela também acha a cidade certa quando a pessoa digita o nome em inglês
+       ("Cologne" → Colônia, na Alemanha, e não um vilarejo italiano com esse nome).
+     Os resultados se juntam pelo id da GeoNames e são ordenados pela relevância. */
+  const fetchCount = Math.max(10, count * 2);
 
-    { signal },
-  );
+  const request = async (text: string, code: string): Promise<RawPlace[]> => {
+    const response = await fetch(
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+        text,
+      )}&count=${fetchCount}&language=${code}&format=json`,
 
-  if (!response.ok) {
-    throw new Error("Não foi possível buscar a cidade.");
+      { signal },
+    );
+
+    if (!response.ok) {
+      throw new Error("Não foi possível buscar a cidade.");
+    }
+
+    const data = await response.json();
+
+    return data.results ?? [];
+  };
+
+  const localCode = LANGUAGE_CODES[language];
+
+  // Formas brasileiras que a base não conhece ("Nova York", "Moscou") são buscadas pelo nome em inglês.
+  const englishText = englishQuery(query);
+
+  const [localResults, englishResults] = await Promise.all([
+    request(query, localCode),
+    // A busca em inglês é um extra: se falhar, a busca no idioma do app continua valendo.
+    localCode === "en" ? Promise.resolve<RawPlace[]>([]) : request(englishText, "en").catch((error: unknown) => {
+      if (signal?.aborted) throw error;
+
+      return [];
+    }),
+  ]);
+
+  // (globalThis.Map: neste arquivo "Map" é o ícone do lucide.)
+  const english = new globalThis.Map(englishResults.map((place) => [place.id, place]));
+
+  const local = new globalThis.Map(localResults.filter(isSettlement).map((place) => [place.id, place]));
+
+  const candidates = new globalThis.Map(local);
+
+  // Da busca em inglês, só entram lugares cujo nome bate com o que foi digitado (ela também
+  // casa apelidos antigos: buscar "Chicago" trazia "Willard", em Ohio).
+  for (const place of englishResults) {
+    if (!candidates.has(place.id) && isSettlement(place) && nameMatches(englishText, place.name)) {
+      candidates.set(place.id, place);
+    }
   }
 
-  const data = await response.json();
+  const top = [...candidates.values()]
+    .map((place) => ({
+      place,
+      score: Math.max(placeScore(query, place, english.get(place.id)), placeScore(englishText, place, english.get(place.id))),
+    }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, count + 3) // um pouco a mais, caso haja duplicatas
+    .map(({ place }) => place);
 
-  const results: GeocodingResult[] = (data.results ?? []).map(
-    (result: GeocodingResult) => ({
-      name: result.name,
+  // Lugares que só a busca em inglês achou (ex.: "Cologne"): pega o nome no idioma do app pelo id.
+  // Se esse pedido falhar, fica o nome em inglês — o país e a região são traduzidos mesmo assim.
+  const localized = await Promise.all(
+    top.map(async (place) => {
+      if (local.has(place.id)) return local.get(place.id)!;
 
-      country: result.country ?? "",
+      try {
+        const response = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/get?id=${place.id}&language=${localCode}`,
+          { signal },
+        );
 
-      admin1: result.admin1,
+        return response.ok ? ((await response.json()) as RawPlace) : place;
+      } catch (error) {
+        if (signal?.aborted) throw error;
 
-      latitude: result.latitude,
-
-      longitude: result.longitude,
+        return place;
+      }
     }),
   );
 
-  // Remove duplicatas (mesma localização).
+  const results: GeocodingResult[] = localized.map((place) => ({
+    ...labelPlace(place, english.get(place.id), language),
 
-  return results.filter(
-    (city, index) =>
-      results.findIndex((other) => cityKey(other) === cityKey(city)) === index,
-  );
+    latitude: place.latitude,
+
+    longitude: place.longitude,
+  }));
+
+  // Remove duplicatas (mesmo lugar, ou dois registros que aparecem com o mesmo texto,
+  // como a cidade e o território de Hong Kong) e fica com as mais relevantes.
+  const text = (city: GeocodingResult) => `${city.name}|${city.admin1 ?? ""}|${city.country}`.toLowerCase();
+
+  return results
+    .filter(
+      (city, index) =>
+        results.findIndex((other) => cityKey(other) === cityKey(city) || text(other) === text(city)) === index,
+    )
+    .slice(0, count);
 }
 
 async function getWeather(
@@ -749,6 +832,11 @@ function App() {
 
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Troca de aba animada: o painel principal e a aba de destino enquanto a atual está saindo.
+  const dashboardRef = useRef<HTMLElement>(null);
+
+  const leavingRef = useRef<{ page: WeatherPage } | null>(null);
+
   const suggestionCache = useRef(
     new globalThis.Map<string, GeocodingResult[]>(),
   );
@@ -830,7 +918,9 @@ function App() {
   /* ---- Carga inicial: última cidade vista (ou São Paulo) ---- */
 
   useEffect(() => {
-    loadCity(initialCityRef.current, { remember: false });
+        loadCity(initialCityRef.current, { remember: false });
+    // Só ao abrir o app: depois disso quem busca o clima são a pesquisa, o botão atualizar e o relógio automático.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* ---- Atualiza o clima dos favoritos ao abrir o app ---- */
@@ -946,12 +1036,103 @@ function App() {
   // Troca de aba, fecha o menu do celular e volta ao topo da página.
 
   function goToPage(page: WeatherPage) {
-        setActivePage(page);
+    // Já está saindo de uma aba (clique rápido em outra): só troca o destino.
+    if (leavingRef.current) {
+      leavingRef.current.page = page;
 
-    setHasNavigated(true);
+      return;
+    }
 
+    // Mesma aba: só volta ao topo, sem animar a troca.
+    if (page === activePage) {
+      window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
 
-    window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+      return;
+    }
+
+    const dashboard = dashboardRef.current;
+
+    // Sem animação (movimento reduzido ou navegador sem Web Animations): troca direto.
+    if (reducedMotion || !dashboard || typeof dashboard.animate !== "function") {
+      setActivePage(page);
+
+      setHasNavigated(true);
+
+      window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+
+      return;
+    }
+
+    /* Transição entre abas, feita nos próprios elementos (sem "fotos" da tela):
+       1. o conteúdo da aba atual sai devagar, deslizando no sentido da navegação;
+       2. com ele já invisível, a aba troca e a página volta ao topo;
+       3. os cartões da nova aba entram em cascata (Motion.css);
+       4. a busca, que existe nas duas abas, desliza da posição antiga até a nova.
+       A navegação e o fundo não participam: continuam vivos e respondendo ao mouse. */
+    const fromPage = activePage;
+
+    const search = dashboard.querySelector<HTMLElement>(":scope > .search-bar");
+
+    const keepSearch = page !== "favoritos" && search !== null;
+
+    const leaving = [...dashboard.children].filter(
+      (element): element is HTMLElement => element instanceof HTMLElement && !(keepSearch && element === search),
+    );
+
+    const shift = PAGE_ORDER.indexOf(page) > PAGE_ORDER.indexOf(fromPage) ? -14 : 14;
+
+    const animations = leaving.map((element) =>
+      element.animate([{ opacity: 0, transform: `translate3d(0, ${shift}px, 0) scale(0.985)` }], {
+        duration: 280,
+        easing: "cubic-bezier(0.4, 0, 1, 1)",
+        fill: "forwards",
+      }),
+    );
+
+    const searchTop = keepSearch ? search.getBoundingClientRect().top : null;
+
+    const leavingState = { page };
+
+    leavingRef.current = leavingState;
+
+    void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+      leavingRef.current = null;
+
+      const target = leavingState.page;
+
+      if (target !== fromPage) {
+        flushSync(() => {
+          setActivePage(target);
+
+          setHasNavigated(true);
+        });
+
+        window.scrollTo({ top: 0, behavior: "auto" });
+      }
+
+      for (const animation of animations) animation.cancel();
+
+      // O que não foi trocado (rodapé, ou tudo, se a pessoa voltou para a mesma aba) reaparece suave.
+      for (const element of leaving) {
+        if (!element.isConnected) continue;
+
+        element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 250, easing: "ease", fill: "backwards" });
+      }
+
+      // A busca desliza da posição antiga até a nova (na Início ela fica mais baixa, por causa da logo).
+      if (search && keepSearch && searchTop !== null && search.isConnected) {
+        const zoom = (search as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom ?? 1;
+
+        const distance = (searchTop - search.getBoundingClientRect().top) / zoom;
+
+        if (Math.abs(distance) > 1) {
+          search.animate([{ transform: `translateY(${distance}px)` }, { transform: "none" }], {
+            duration: 700,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          });
+        }
+      }
+    });
   }
 
     // Começa a baixar o globo assim que a pessoa mostra interesse na aba Mapas.
@@ -1549,7 +1730,7 @@ function App() {
         )}
       </nav>
 
-      <main className="dashboard" id="inicio">
+      <main className="dashboard" id="inicio" ref={dashboardRef}>
         {activePage === "inicio" && (
           <div className="home-brand">
             <span className="home-brand-icon" aria-hidden="true">
@@ -1951,6 +2132,12 @@ function App() {
             onClearAll={clearAllLocalData}
           />
         )}
+      
+        <footer className="site-footer">
+          {t("footer.dataBy")}{" "}
+          <a href="https://open-meteo.com/" rel="noreferrer" target="_blank">Open-Meteo.com</a> (
+          <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer" target="_blank">CC BY 4.0</a>)
+        </footer>
       </main>
     </div>
   );
@@ -1959,8 +2146,10 @@ function App() {
 // As configurações envolvem o app inteiro: todas as páginas leem da mesma fonte.
 export default function AppWithSettings() {
   return (
-    <SettingsProvider>
-      <App />
-    </SettingsProvider>
+        <AppErrorBoundary>
+      <SettingsProvider>
+        <App />
+      </SettingsProvider>
+    </AppErrorBoundary>
   );
 }

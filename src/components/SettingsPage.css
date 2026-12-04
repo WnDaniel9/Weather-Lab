@@ -268,7 +268,21 @@
 /* Telas menores: o menu vira uma fileira rolável e as linhas empilham. */
 @media (max-width: 900px) {
   .set-layout { grid-template-columns: minmax(0, 1fr); }
-  .set-nav { position: static; flex-direction: row; overflow-x: auto; }
+  .set-nav {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 12px;
+    /* Sem barra de rolagem: a fileira rola com o dedo e as pontas esmaecem,
+       mostrando que há mais abas para o lado. */
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+  }
+
+  .set-nav::-webkit-scrollbar { display: none; }
+
   .set-nav-item { flex-shrink: 0; white-space: nowrap; }
 }
 
@@ -283,3 +297,4 @@
   .set-list { text-align: left; }
   .set-select, .set-input { min-width: 0; width: 100%; }
 }
+.set-about-author { font-size: 15px; font-weight: 600; }

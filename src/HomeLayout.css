@@ -565,3 +565,8 @@
 /* Ícones de noite (lua) */
 .weather-app svg[class~="lucide-moon"] { --icon: #d6dcff; }
 .weather-app svg[class~="lucide-cloud-moon"] { --icon: #c9d2f5; }
+
+/* Rodapé de atribuição (a licença da Open-Meteo pede um link junto aos dados). */
+.site-footer { margin: 36px 16px 0; color: #8fa3b1; font-size: 12px; line-height: 1.6; text-align: center; }
+.site-footer a { color: var(--green-soft); text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .site-footer a:hover { color: #ffffff; } }

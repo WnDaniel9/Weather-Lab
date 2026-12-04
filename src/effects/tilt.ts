@@ -16,6 +16,8 @@ export const TILT_SELECTOR = [
   ".saved-city-card",
   ".fc-card",
   ".air-current", ".air-forecast", ".pollutant-card",
+  // A logo (aberta na Início, flutuante nas outras abas) e as abas de Configurações.
+  ".home-brand", ".weather-brand-floating", ".set-nav-item",
 ].join(", ");
 
 export const TILT_CLASS = "lab-tilt";
@@ -75,23 +77,55 @@ export function createTiltController(root: Document = document): () => void {
   let x = 0;
   let y = 0;
 
+  /* Retângulo do cartão PARADO, medido quando o mouse entra nele.
+     As contas usam este retângulo, e não o atual: inclinado, o cartão muda de forma e o canto
+     "foge" de baixo do cursor. Medindo o inclinado, perto da borda o navegador acha que o mouse
+     saiu, o tilt desliga, o cartão volta, o mouse "entra" de novo... e o cartão treme.
+     Guardamos também a rolagem da página naquele momento, para corrigir se a página rolar. */
+  let restRect: RectLike | null = null;
+  let restScrollX = 0;
+  let restScrollY = 0;
+
+  const view = root.defaultView;
+
+  function measureRest(card: HTMLElement) {
+    restRect = card.getBoundingClientRect();
+    restScrollX = view?.scrollX ?? 0;
+    restScrollY = view?.scrollY ?? 0;
+  }
+
+  // Onde o cartão parado está agora (descontando a rolagem da página desde a medição).
+  function currentRest(): RectLike | null {
+    if (!restRect) return null;
+    return {
+      left: restRect.left - ((view?.scrollX ?? 0) - restScrollX),
+      top: restRect.top - ((view?.scrollY ?? 0) - restScrollY),
+      width: restRect.width,
+      height: restRect.height,
+    };
+  }
+
+  function insideRest(px: number, py: number) {
+    const rect = currentRest();
+    return rect !== null && px >= rect.left && px <= rect.left + rect.width && py >= rect.top && py <= rect.top + rect.height;
+  }
+
   function paint() {
     frame = 0;
     if (!active || !active.isConnected) {
       active = null;
       return;
     }
-    const values = computeTilt(active.getBoundingClientRect(), x, y);
+    const values = computeTilt(currentRest() ?? active.getBoundingClientRect(), x, y);
     if (!values) {
       // O cursor saiu do cartão (por exemplo, a página rolou por baixo dele).
-      rest(active);
-      active = null;
+      release();
       return;
     }
     const style = active.style;
     style.setProperty("--tilt-x", `${values.tiltX.toFixed(2)}deg`);
     style.setProperty("--tilt-y", `${values.tiltY.toFixed(2)}deg`);
-    
+
     style.setProperty("--light-x", `${values.lightX.toFixed(1)}%`);
     style.setProperty("--light-y", `${values.lightY.toFixed(1)}%`);
   }
@@ -103,11 +137,21 @@ export function createTiltController(root: Document = document): () => void {
   function onPointerMove(event: PointerEvent) {
     if (event.pointerType !== "mouse") return; // toque e caneta não usam o tilt
     const target = event.target instanceof Element ? event.target : null;
-    const card = target?.closest<HTMLElement>(TILT_SELECTOR) ?? null;
+    let card = target?.closest<HTMLElement>(TILT_SELECTOR) ?? null;
+
+    // O canto inclinado saiu de baixo do cursor, mas o cursor ainda está onde o cartão fica parado:
+    // continua no mesmo cartão (é isso que evita o tremor na borda).
+    // (Se o cursor entrou de verdade em outro cartão vizinho, esse outro tem prioridade.)
+    const enteredAnotherCard = card !== null && card !== active && insideCard(card, event);
+
+    if (card !== active && active?.isConnected && insideRest(event.clientX, event.clientY) && !enteredAnotherCard) {
+      card = active;
+    }
 
     if (card !== active) {
       if (active) rest(active);
       active = card;
+      if (card) measureRest(card);
     }
     if (!card) return;
 
@@ -119,12 +163,30 @@ export function createTiltController(root: Document = document): () => void {
     schedule();
   }
 
+  // O cursor está mesmo dentro de outro cartão (e não só passando pelo canto inclinado do atual)?
+  function insideCard(card: HTMLElement, event: PointerEvent) {
+    const rect = card.getBoundingClientRect();
+    return event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+  }
+
   function release() {
     if (active) rest(active);
     active = null;
+    restRect = null;
   }
 
-  const onScroll = () => { if (active) schedule(); };
+  // Rolou uma lista por dentro (ex.: previsão de 7 dias no celular): o cartão parado mudou de lugar.
+  // Rolou a página: o retângulo guardado já é corrigido pela rolagem.
+  const onScroll = (event: Event) => {
+    if (!active) return;
+    const scroller = event.target;
+    if (scroller instanceof Element && scroller.contains(active)) measureRest(active);
+    if (!insideRest(x, y)) {
+      release();
+      return;
+    }
+    schedule();
+  };
   const onLeaveDocument = () => release();
   const onVisibility = () => { if (root.visibilityState !== "visible") release(); };
 

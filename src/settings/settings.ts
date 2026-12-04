@@ -79,6 +79,25 @@ function pickBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
 }
 
+// Escolhe o idioma pela língua do navegador (só na primeira visita, enquanto não há escolha salva).
+// Português e espanhol são reconhecidos; qualquer outra língua cai em inglês.
+export function detectLanguage(
+  languages: readonly string[] = typeof navigator !== "undefined" ? (navigator.languages?.length ? navigator.languages : [navigator.language]) : [],
+): Language {
+  const tags = languages.filter(Boolean).map((tag) => tag.toLowerCase());
+  for (const tag of tags) {
+    if (tag.startsWith("pt")) return "pt-BR";
+    if (tag.startsWith("es")) return "es";
+    if (tag.startsWith("en")) return "en-US";
+  }
+  return tags.length > 0 ? "en-US" : DEFAULT_SETTINGS.language;
+}
+
+// Configurações de fábrica deste navegador (iguais às padrão, com o idioma detectado).
+export function getDefaultSettings(): Settings {
+  return { ...DEFAULT_SETTINGS, language: detectLanguage() };
+}
+
 export function sanitizeCity(value: unknown): StoredCity | null {
   if (!isRecord(value)) return null;
   const { name, country, admin1, latitude, longitude } = value;
@@ -145,11 +164,12 @@ export function sanitizeSettings(raw: unknown): Settings {
 }
 
 export function loadSettings(): Settings {
-  return sanitizeSettings(readStorage(SETTINGS_KEY));
+  const stored = readStorage(SETTINGS_KEY);
+  return stored === null ? getDefaultSettings() : sanitizeSettings(stored);
 }
 
 // Configurações iguais às padrão não precisam ficar guardadas (assim "limpar dados" deixa o navegador limpo).
 export function saveSettings(settings: Settings) {
-  if (JSON.stringify(settings) === JSON.stringify(DEFAULT_SETTINGS)) removeStorage(SETTINGS_KEY);
+  if (JSON.stringify(settings) === JSON.stringify(getDefaultSettings())) removeStorage(SETTINGS_KEY);
   else writeStorage(SETTINGS_KEY, settings);
 }

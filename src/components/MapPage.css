@@ -190,6 +190,24 @@
   animation: pop-in 0.4s var(--spring) backwards;
 }
 
+/* Saída: o mesmo "pop" da entrada, de trás para frente (a curva também espelhada). */
+.map-readout.map-readout-closing {
+  animation: map-readout-out 0.4s cubic-bezier(0.36, 0, 0.66, -0.56) forwards;
+  pointer-events: none;
+}
+
+@keyframes map-readout-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.85);
+  }
+}
+
 .map-readout > header {
   display: flex;
   margin-bottom: 8px;

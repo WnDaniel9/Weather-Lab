@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { DEFAULT_SETTINGS, loadSettings, sanitizeSettings, saveSettings, type Settings } from "./settings";
+import { getDefaultSettings, loadSettings, sanitizeSettings, saveSettings, type Settings } from "./settings";
 import { SettingsContext } from "./settingsContext";
 import { SETTINGS_KEY } from "./storage";
 
@@ -57,7 +57,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setSettings((current) => sanitizeSettings(change(current)));
   }, []);
 
-  const resetSettings = useCallback(() => setSettings(DEFAULT_SETTINGS), []);
+  const resetSettings = useCallback(() => setSettings(getDefaultSettings()), []);
 
   const value = useMemo(
     () => ({ settings, setSettings: update, resetSettings, resolvedTheme, reducedMotion }),

@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import {
   Bell, Info, Languages, MapPin, Palette, RefreshCw, Shield, SlidersHorizontal, Thermometer,
   type LucideIcon,
 } from "lucide-react";
 
+import { GlassSelect } from "./GlassSelect";
 import type { TranslationKey } from "../i18n/translations";
 import { useI18n } from "../i18n/useI18n";
 import { APP_INFO } from "../settings/appInfo";
@@ -137,6 +138,41 @@ function SettingsPage(props: SettingsPageProps) {
 
   const change = (update: (current: Settings) => Settings) => setSettings(update);
 
+  /* Troca de seção: o conteúdo novo entra em cascata (CSS, pela "key" do .set-panel-body)
+     e o painel muda de altura suavemente, em vez de pular de um tamanho para o outro. */
+  const panelRef = useRef<HTMLDivElement>(null);
+  const panelFromHeight = useRef<number | null>(null);
+
+  function openSection(id: SectionId) {
+    if (id === section) return;
+
+    panelFromHeight.current = panelRef.current?.offsetHeight ?? null;
+    setSection(id);
+    setConfirm(null);
+    setDone(null);
+  }
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const from = panelFromHeight.current;
+
+    panelFromHeight.current = null;
+
+    if (!panel || from === null || reducedMotion || typeof panel.animate !== "function") return;
+
+    const to = panel.offsetHeight;
+
+    if (Math.abs(to - from) < 2) return;
+
+    panel.animate(
+      [
+        { height: `${from}px`, overflow: "hidden" },
+        { height: `${to}px`, overflow: "hidden" },
+      ],
+      { duration: 560, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    );
+  }, [section, reducedMotion]);
+
   // A busca vem do App como função nova a cada render; guardamos a mais recente aqui.
   const searchRef = useRef(props.searchCities);
   useEffect(() => { searchRef.current = props.searchCities; });
@@ -230,10 +266,12 @@ function SettingsPage(props: SettingsPageProps) {
     experience: (
       <>
         <Row title={t("set.exp.startPage")} description={t("set.exp.startPageHint")}>
-          <select aria-label={t("set.exp.startPage")} className="set-select" value={settings.startup.page}
-            onChange={(event) => change((s) => ({ ...s, startup: { ...s.startup, page: event.target.value as (typeof START_PAGES)[number] } }))}>
-            {START_PAGES.map((page) => <option key={page} value={page}>{t(START_PAGE_KEYS[page])}</option>)}
-          </select>
+          <GlassSelect
+            label={t("set.exp.startPage")}
+            onChange={(page) => change((s) => ({ ...s, startup: { ...s.startup, page } }))}
+            options={START_PAGES.map((page) => ({ value: page, label: t(START_PAGE_KEYS[page]) }))}
+            value={settings.startup.page}
+          />
         </Row>
         <Row title={t("set.exp.detail")} description={t("set.exp.detailHint")}>
           <Segmented label={t("set.exp.detail")} value={settings.home.mode} onChange={(mode) => change((s) => ({ ...s, home: { ...s.home, mode } }))}
@@ -302,13 +340,16 @@ function SettingsPage(props: SettingsPageProps) {
               {settings.startup.defaultCity && <button className="set-button set-button-quiet" onClick={() => setDefaultCity(null)} type="button">{t("set.loc.remove")}</button>}
             </div>
             {savedCities.length > 0 && (
-              <select aria-label={t("set.loc.pickSaved")} className="set-select" value="" onChange={(event) => {
-                const city = savedCities.find((item) => `${item.latitude},${item.longitude}` === event.target.value);
-                if (city) setDefaultCity(city);
-              }}>
-                <option value="">{t("set.loc.pickSaved")}</option>
-                {savedCities.map((city) => <option key={`${city.latitude},${city.longitude}`} value={`${city.latitude},${city.longitude}`}>{cityName(city)}</option>)}
-              </select>
+              <GlassSelect
+                label={t("set.loc.pickSaved")}
+                onChange={(key) => {
+                  const city = savedCities.find((item) => `${item.latitude},${item.longitude}` === key);
+                  if (city) setDefaultCity(city);
+                }}
+                options={savedCities.map((city) => ({ value: `${city.latitude},${city.longitude}`, label: cityName(city) }))}
+                placeholder={t("set.loc.pickSaved")}
+                value={null}
+              />
             )}
             <input aria-label={t("set.loc.search")} className="set-input" onChange={(event) => setQuery(event.target.value)} placeholder={t("set.loc.search")} type="search" value={query} />
             {shownResults.length > 0 && (
@@ -431,15 +472,19 @@ function SettingsPage(props: SettingsPageProps) {
             </ul>
           </Row>
         )}
-        {(APP_INFO.githubUrl || APP_INFO.portfolioUrl) && (
+        {(APP_INFO.githubUrl || APP_INFO.portfolioUrl || APP_INFO.linkedinUrl) && (
           <Row title={t("set.about.links")}>
             <div className="set-actions">
               {APP_INFO.githubUrl && <a className="set-link" href={APP_INFO.githubUrl} rel="noreferrer" target="_blank">GitHub</a>}
               {APP_INFO.portfolioUrl && <a className="set-link" href={APP_INFO.portfolioUrl} rel="noreferrer" target="_blank">{t("set.about.portfolio")}</a>}
+              {APP_INFO.linkedinUrl && <a className="set-link" href={APP_INFO.linkedinUrl} rel="noreferrer" target="_blank">LinkedIn</a>}
             </div>
           </Row>
         )}
         <Notice>{t("set.about.credits")}</Notice>
+        <Row title={t("set.about.author")}>
+          <span className="set-about-author">{APP_INFO.author}</span>
+        </Row>
       </>
     ),
   };
@@ -454,16 +499,22 @@ function SettingsPage(props: SettingsPageProps) {
         <nav className="set-nav" aria-label={t("set.sections")}>
           {SECTIONS.map(({ id, Icon }) => (
             <button aria-current={section === id ? "page" : undefined} className={section === id ? "set-nav-item set-nav-item-active" : "set-nav-item"}
-              key={id} onClick={() => { setSection(id); setConfirm(null); setDone(null); }} type="button">
+              key={id} onClick={(event) => {
+                // No celular as abas são uma fileira que rola: a escolhida desliza até o centro.
+                event.currentTarget.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest", inline: "center" });
+                openSection(id);
+              }} type="button">
               <Icon aria-hidden="true" />
               <span>{t(`set.sec.${id}` as TranslationKey)}</span>
             </button>
           ))}
         </nav>
-        <div className="set-panel glass-panel">
-          <h2>{t(`set.sec.${section}` as TranslationKey)}</h2>
-          <p className="set-intro">{t(`set.sec.${section}.intro` as TranslationKey)}</p>
-          {content[section]}
+        <div className="set-panel glass-panel" ref={panelRef}>
+          <div className="set-panel-body" key={section}>
+            <h2>{t(`set.sec.${section}` as TranslationKey)}</h2>
+            <p className="set-intro">{t(`set.sec.${section}.intro` as TranslationKey)}</p>
+            {content[section]}
+          </div>
         </div>
       </div>
     </section>

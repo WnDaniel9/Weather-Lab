@@ -17,8 +17,10 @@ const dependencies = { ...info.dependencies, ...info.devDependencies };
 export const APP_INFO = {
   name: "Weather Lab",
   version: info.version ?? "",
-  githubUrl: "", // ex.: "https://github.com/seu-usuario/weather-lab"
-  portfolioUrl: "", // ex.: "https://seu-portfolio.com"
+  githubUrl: "https://github.com/WnDaniel9/Weather-Lab",
+  portfolioUrl: "https://danielwnsite.vercel.app/",
+  linkedinUrl: "https://www.linkedin.com/in/winicius-daniel-89b4a7279/",
+  author: "Winicius Daniel",
   dataSource: { name: "Open-Meteo", url: "https://open-meteo.com" },
   // Tecnologias: aparecem só se estiverem declaradas no package.json.
   technologies: [
