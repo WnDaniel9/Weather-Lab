@@ -2111,7 +2111,7 @@ function App() {
               </div>
             }
           >
-            <Suspense fallback={<p role="status">{t("common.loadingShort")}</p>}>
+            <Suspense fallback={<p className="page-loading" role="status">{t("common.loadingShort")}</p>}>
               <MapPage city={selectedCity} refreshKey={refreshKey} />
             </Suspense>
           </PageErrorBoundary>

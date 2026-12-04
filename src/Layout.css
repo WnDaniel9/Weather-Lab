@@ -70,3 +70,21 @@
   }
 }
 
+
+/* --------------------------------------------------------------------------
+   Carregando uma aba (Previsão, Qualidade do ar e o primeiro carregamento do Mapas)
+   Enquanto os dados não chegam, a aba só tinha o título e o aviso "Buscando...":
+   a página encolhia, o rodapé subia e, quando os cartões chegavam, tudo crescia de
+   novo. Agora o aviso continua o mesmo, mas fica no meio da tela e reserva a altura
+   da aba (as margens de cima e de baixo), então nada encolhe nem pula.
+   (Dividido pela escala porque, em telas grandes, o conteúdo tem zoom.)
+   -------------------------------------------------------------------------- */
+
+.dashboard :is(.fc-status, .air-status, .page-loading) {
+  margin-block: calc(24vh / var(--ui-scale)) calc(48vh / var(--ui-scale));
+}
+
+/* O Mapas, carregando pela primeira vez, ainda não tem nem o título: reserva mais altura. */
+.dashboard .page-loading {
+  margin-block: calc(30vh / var(--ui-scale)) calc(62vh / var(--ui-scale));
+}
